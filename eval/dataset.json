@@ -1,0 +1,154 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "domain": "Communication Engineering (通信原理)",
+    "immutable_policy": "Do NOT delete hard samples or weaken reference answers during autonomous iteration."
+  },
+  "expected_extraction": {
+    "total_raw_blocks": 15,
+    "unique_after_dedup": 14,
+    "duplicate_source_ids": ["eval_q13_dup"],
+    "incomplete_source_ids": ["eval_q14_incomplete", "eval_q15_broken"],
+    "with_formulas_min": 3,
+    "with_images_min": 3
+  },
+  "questions": [
+    {
+      "source_id": "eval_q01",
+      "category": "single",
+      "expected_type": "single",
+      "reference_items": ["抽样、量化、编码"],
+      "reference_answer": "抽样、量化、编码",
+      "explanation": "PCM 的三个基本步骤依次为抽样、量化、编码。",
+      "shuffled_options": ["A. 滤波、调制、解调", "B. 编码、抽样、量化", "C. 抽样、量化、编码", "D. 量化、抽样、编码"],
+      "expected_shuffled_answer": "抽样、量化、编码"
+    },
+    {
+      "source_id": "eval_q02",
+      "category": "single",
+      "expected_type": "single",
+      "reference_items": ["2PSK"],
+      "reference_answer": "2PSK",
+      "explanation": "相同信噪比和相干解调下，抗噪声性能 2PSK > 2FSK > 2ASK。",
+      "shuffled_options": ["A. 2PSK", "B. OOK", "C. 2ASK", "D. 2FSK"],
+      "expected_shuffled_answer": "2PSK"
+    },
+    {
+      "source_id": "eval_q03",
+      "category": "multiple",
+      "expected_type": "multiple",
+      "reference_items": ["标准调幅（AM）", "双边带抑制载波（DSB-SC）", "单边带（SSB）"],
+      "reference_answer": "标准调幅（AM）#双边带抑制载波（DSB-SC）#单边带（SSB）",
+      "explanation": "AM、DSB-SC、SSB 均可采用相干解调。",
+      "shuffled_options": ["A. 仅包络检波专用码", "B. 单边带（SSB）", "C. 标准调幅（AM）", "D. 双边带抑制载波（DSB-SC）"],
+      "expected_shuffled_answer": "标准调幅（AM）#双边带抑制载波（DSB-SC）#单边带（SSB）"
+    },
+    {
+      "source_id": "eval_q04",
+      "category": "multiple",
+      "expected_type": "multiple",
+      "reference_items": [
+        "各子载波频谱相互正交重叠，频谱利用率高",
+        "通过引入循环前缀（CP）有效对抗多径引起的码间串扰（ISI）",
+        "可利用 IFFT/FFT 高效实现调制与解调"
+      ],
+      "reference_answer": "各子载波频谱相互正交重叠，频谱利用率高#通过引入循环前缀（CP）有效对抗多径引起的码间串扰（ISI）#可利用 IFFT/FFT 高效实现调制与解调",
+      "explanation": "OFDM 子载波正交重叠、可用 CP 抗 ISI、可用 IFFT/FFT 实现；其主要缺点之一是 PAPR 较高而非恒为 1。",
+      "shuffled_options": [
+        "A. 峰均功率比（PAPR）始终等于 1",
+        "B. 可利用 IFFT/FFT 高效实现调制与解调",
+        "C. 各子载波频谱相互正交重叠，频谱利用率高",
+        "D. 通过引入循环前缀（CP）有效对抗多径引起的码间串扰（ISI）"
+      ],
+      "expected_shuffled_answer": "各子载波频谱相互正交重叠，频谱利用率高#通过引入循环前缀（CP）有效对抗多径引起的码间串扰（ISI）#可利用 IFFT/FFT 高效实现调制与解调"
+    },
+    {
+      "source_id": "eval_q05",
+      "category": "judgement",
+      "expected_type": "judgement",
+      "reference_items": ["正确"],
+      "reference_answer": "正确",
+      "explanation": "DSB-SC 抑制了载波，存在相位反转，不能直接用简单包络检波，需要相干解调。",
+      "shuffled_options": ["A. 错误", "B. 正确"],
+      "expected_shuffled_answer": "正确"
+    },
+    {
+      "source_id": "eval_q06",
+      "category": "judgement",
+      "expected_type": "judgement",
+      "reference_items": ["错误"],
+      "reference_answer": "错误",
+      "explanation": "当带宽 B 趋于无穷大时，信道容量趋于香农极限 1.44 S/n0，不会趋于无穷大。",
+      "shuffled_options": ["A. 错", "B. 对"],
+      "expected_shuffled_answer": "错"
+    },
+    {
+      "source_id": "eval_q07",
+      "category": "completion",
+      "expected_type": "completion",
+      "reference_items": ["64"],
+      "reference_answer": "64",
+      "accepted_answers": ["64", "64 kbps", "64kbps"],
+      "explanation": "fs = 2 * 4 kHz = 8 kHz, N = log2(256) = 8 bit, Rb = 8k * 8 = 64 kbps."
+    },
+    {
+      "source_id": "eval_q08",
+      "category": "completion",
+      "expected_type": "completion",
+      "reference_items": ["4", "2"],
+      "reference_answer": "4#2",
+      "accepted_answers": ["4#2", "4#2位", "4位#2位"],
+      "explanation": "最小汉明距离 d_min = 5，检错能力 ed = d_min - 1 = 4，纠错能力 ec = floor((5-1)/2) = 2。"
+    },
+    {
+      "source_id": "eval_q09",
+      "category": "calculation",
+      "expected_type": "calculation",
+      "reference_items": ["16 kbps"],
+      "reference_answer": "16 kbps",
+      "accepted_answers": ["16", "16 kbps", "16kbps", "16000 bps", "16000bps"],
+      "explanation": "C = B * log2(1 + S/N) = 4 kHz * log2(16) = 4 * 4 = 16 kbps."
+    },
+    {
+      "source_id": "eval_q10",
+      "category": "calculation",
+      "expected_type": "calculation",
+      "reference_items": ["1500 Hz"],
+      "reference_answer": "1500 Hz",
+      "accepted_answers": ["1500", "1500 Hz", "1500Hz", "1.5 kHz", "1.5kHz"],
+      "explanation": "B = (1 + alpha) * RB / 2 = (1 + 0.5) * 2000 / 2 = 1500 Hz."
+    },
+    {
+      "source_id": "eval_q11",
+      "category": "multimodal_image_formula",
+      "expected_type": "single",
+      "reference_items": ["1 kHz"],
+      "reference_answer": "1 kHz",
+      "explanation": "图中 R = 1 kOhm, C = 1/(2*pi) uF, fc = 1/(2*pi*R*C) = 1000 Hz = 1 kHz.",
+      "shuffled_options": ["A. 10 kHz", "B. 6.28 kHz", "C. 1 kHz", "D. 100 Hz"],
+      "expected_shuffled_answer": "1 kHz"
+    },
+    {
+      "source_id": "eval_q12",
+      "category": "multimodal_image",
+      "expected_type": "single",
+      "reference_items": ["10 kHz"],
+      "reference_answer": "10 kHz",
+      "explanation": "图中下边带 95 kHz、载波 100 kHz、上边带 105 kHz，因此 AM 带宽为 105 - 95 = 10 kHz。",
+      "shuffled_options": ["A. 200 kHz", "B. 100 kHz", "C. 5 kHz", "D. 10 kHz"],
+      "expected_shuffled_answer": "10 kHz"
+    },
+    {
+      "source_id": "eval_q14_incomplete",
+      "category": "incomplete",
+      "expected_type": "single",
+      "expect_incomplete": true
+    },
+    {
+      "source_id": "eval_q15_broken",
+      "category": "incomplete",
+      "expected_type": "single",
+      "expect_incomplete": true
+    }
+  ]
+}

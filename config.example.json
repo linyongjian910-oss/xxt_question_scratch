@@ -1,0 +1,16 @@
+{
+  "host": "127.0.0.1",
+  "port": 8765,
+  "db_path": "data/mooc_agent.db",
+  "assets_dir": "data/assets",
+  "kb_dir": "data/kb",
+  "log_dir": "logs",
+  "solver_backend": "agy",
+  "agy_bin": "",
+  "agy_model": "gemini-3.8-flash-medium",
+  "agy_batch_size": 5,
+  "agy_timeout_seconds": 120,
+  "agy_max_retries": 2,
+  "kb_top_k": 3,
+  "allow_live_solve_on_search": false
+}

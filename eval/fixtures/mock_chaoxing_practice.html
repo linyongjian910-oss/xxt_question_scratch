@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>通信原理第3章随堂练习 - 学习通模拟页</title></head>
+<body>
+  <h1 class="courseName">通信原理（通信工程专业）</h1>
+
+  <!-- Q1: Single choice (classic .questionLi with answertype=0) -->
+  <div class="questionLi" data="eval_q01" typename="单选题">
+    <input type="hidden" name="answertype_1" value="0" />
+    <h3 class="mark_name">1. <span class="colorShallow">(单选题)</span> 脉冲编码调制（PCM）的三个基本步骤按先后顺序依次为（ ）。</h3>
+    <ul class="mark_letter">
+      <li>A. 抽样、量化、编码</li>
+      <li>B. 量化、抽样、编码</li>
+      <li>C. 编码、抽样、量化</li>
+      <li>D. 滤波、调制、解调</li>
+    </ul>
+  </div>
+
+  <!-- Q2: Single choice (binary modulation comparison) -->
+  <div class="questionLi" data="eval_q02" typename="单选题">
+    <h3 class="mark_name">2. 【单选题】在相同信噪比和相干解调条件下，以下二进制数字调制方式中抗噪声性能最好的是：</h3>
+    <ul class="mark_letter">
+      <li>A、2ASK</li>
+      <li>B、2FSK</li>
+      <li>C、2PSK</li>
+      <li>D、OOK</li>
+    </ul>
+  </div>
+
+  <!-- Q3: Multiple choice (with Chaoxing stem_answer style) -->
+  <div class="questionLi" data="eval_q03" typename="多选题">
+    <input type="hidden" name="answertype_3" value="1" />
+    <div class="Zy_TItle"><div class="clearfix">3. （多选题）以下哪些调制方式可以采用相干解调正确恢复基带信号？</div></div>
+    <div class="stem_answer">
+      <div class="answer_p">A. 标准调幅（AM）</div>
+      <div class="answer_p">B. 双边带抑制载波（DSB-SC）</div>
+      <div class="answer_p">C. 单边带（SSB）</div>
+      <div class="answer_p">D. 仅包络检波专用码</div>
+    </div>
+  </div>
+
+  <!-- Q4: Multiple choice (OFDM & multiplexing) -->
+  <div class="questionLi" data="eval_q04" typename="多选题">
+    <h3 class="mark_name">4. (多选题) 关于正交频分复用（OFDM）技术，下列说法正确的有（ ）。</h3>
+    <ul class="mark_letter">
+      <li>A. 各子载波频谱相互正交重叠，频谱利用率高</li>
+      <li>B. 通过引入循环前缀（CP）有效对抗多径引起的码间串扰（ISI）</li>
+      <li>C. 峰均功率比（PAPR）始终等于 1</li>
+      <li>D. 可利用 IFFT/FFT 高效实现调制与解调</li>
+    </ul>
+  </div>
+
+  <!-- Q5: Judgement (True) -->
+  <div class="questionLi" data="eval_q05" typename="判断题">
+    <input type="hidden" name="answertype_5" value="3" />
+    <h3 class="mark_name">5. (判断题) 对于双边带抑制载波（DSB-SC）信号，不能直接使用简单包络检波器无失真地解调。</h3>
+    <ul class="mark_letter">
+      <li>A. 正确</li>
+      <li>B. 错误</li>
+    </ul>
+  </div>
+
+  <!-- Q6: Judgement (False - Shannon infinite bandwidth trap!) -->
+  <div class="questionLi" data="eval_q06" typename="判断题">
+    <h3 class="mark_name">6. 【判断题】在信号功率与高斯白噪声功率谱密度固定不变的情况下，只要无限增大信道带宽 B，香农信道容量 C 就可以趋于无穷大。</h3>
+    <ul class="mark_letter">
+      <li>A. 对</li>
+      <li>B. 错</li>
+    </ul>
+  </div>
+
+  <!-- Q7: Completion (Fill-in-the-blank, single blank) -->
+  <div class="questionLi" data="eval_q07" typename="填空题">
+    <input type="hidden" name="answertype_7" value="2" />
+    <h3 class="mark_name">7. (填空题) 若语音模拟信号的最高频率为 4 kHz，按奈奎斯特采样定理采样并采用 256 级量化，则生成的 PCM 信号比特率为 ______ kbps。</h3>
+  </div>
+
+  <!-- Q8: Completion (Multi-blank with Hamming distance) -->
+  <div class="questionLi" data="eval_q08" typename="填空题">
+    <h3 class="mark_name">8. (填空题) 某线性分组码的最小汉明距离为 5，则该码仅用于检错时最多可检测 ____ 位错，仅用于纠错时最多可纠正 ____ 位错。（用#分隔两个数字）</h3>
+  </div>
+
+  <!-- Q9: Math calculation with MathJax LaTeX formula -->
+  <div class="questionLi" data="eval_q09" typename="计算题">
+    <h3 class="mark_name">9. 【计算题】已知某 AWGN 信道带宽 <script type="math/tex">B = 4	ext{ kHz}</script><span class="MathJax_Preview">B=4kHz</span>，线性信噪比 <script type="math/tex">S/N = 15</script>，根据香农公式 <script type="math/tex">C = B\log_2(1 + S/N)</script>，求该信道的容量（单位：kbps）。</h3>
+  </div>
+
+  <!-- Q10: Math calculation with KaTeX formula (Raised Cosine bandwidth) -->
+  <div class="questionLi" data="eval_q10" typename="计算题">
+    <h3 class="mark_name">10. (计算题) 某基带传输系统采用升余弦滚降滤波器，滚降系数
+      <span class="katex"><annotation encoding="application/x-tex">lpha = 0.5</annotation></span>，
+      码元传输速率 <span data-latex="R_B = 2000	ext{ Baud}">RB=2000 Baud</span>，
+      求系统所需的最小传输带宽（单位：Hz）。</h3>
+  </div>
+
+  <!-- Q11: Multimodal image + formula (RC Low-Pass Filter PNG) -->
+  <div class="questionLi" data="eval_q11" typename="单选题">
+    <h3 class="mark_name">11. (单选题) 观察下图所示的一阶 RC 低通滤波器电路，利用截止频率公式 <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-latex="f_c = rac{1}{2\pi R C}" alt="fc=1/(2piRC)" />，计算该电路的 -3 dB 截止频率为（ ）。
+      <br><img src="images/rc_lowpass.png" alt="RC低通滤波器电路图" />
+    </h3>
+    <ul class="mark_letter">
+      <li>A. 100 Hz</li>
+      <li>B. 1 kHz</li>
+      <li>C. 10 kHz</li>
+      <li>D. 6.28 kHz</li>
+    </ul>
+  </div>
+
+  <!-- Q12: Multimodal image (AM Spectrum PNG) -->
+  <div class="questionLi" data="eval_q12" typename="单选题">
+    <h3 class="mark_name">12. (单选题) 下图为某标准调幅（AM）信号的频谱图，根据图中标注的载波与边带频率，该 AM 信号的传输带宽为（ ）。
+      <br><img src="images/am_spectrum.png" alt="AM信号频谱图" />
+    </h3>
+    <ul class="mark_letter">
+      <li>A. 5 kHz</li>
+      <li>B. 10 kHz</li>
+      <li>C. 100 kHz</li>
+      <li>D. 200 kHz</li>
+    </ul>
+  </div>
+
+  <!-- Q13: Duplicate of Q1 with different numbering, fullwidth punctuation, and extra spaces -->
+  <div class="questionLi" data="eval_q13_dup" typename="单选题">
+    <h3 class="mark_name">99、 （单选题）  脉冲编码调制 (PCM) 的三个基本步骤按先后顺序依次为 ( ) 。</h3>
+    <ul class="mark_letter">
+      <li>A. 滤波、调制、解调</li>
+      <li>B. 抽样、量化、编码</li>
+      <li>C. 编码、抽样、量化</li>
+      <li>D. 量化、抽样、编码</li>
+    </ul>
+  </div>
+
+  <!-- Q14: Incomplete question (missing options for a single-choice question!) -->
+  <div class="questionLi" data="eval_q14_incomplete" typename="单选题">
+    <h3 class="mark_name">14. (单选题) 下列关于匹配滤波器的描述中，错误的是（ ）。</h3>
+    <ul class="mark_letter"></ul>
+  </div>
+
+  <!-- Q15: Incomplete question (broken image + near-empty stem) -->
+  <div class="questionLi" data="eval_q15_broken" typename="单选题">
+    <h3 class="mark_name">15. <img src="broken://missing_diagram.png" alt="" /></h3>
+    <ul class="mark_letter">
+      <li>A. 选项1</li>
+      <li>B. 选项2</li>
+    </ul>
+  </div>
+</body>
+</html>
