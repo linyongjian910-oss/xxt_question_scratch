@@ -211,6 +211,7 @@ def create_app(
             batch_size=cfg.agy_batch_size,
             max_retries=cfg.agy_max_retries,
             kb_top_k=cfg.kb_top_k,
+            max_concurrency=cfg.agy_max_concurrency,
         )
 
     app = FastAPI(

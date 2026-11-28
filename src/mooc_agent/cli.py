@@ -111,6 +111,7 @@ def cmd_solve(args: argparse.Namespace) -> int:
         batch_size=args.batch_size or cfg.agy_batch_size,
         max_retries=cfg.agy_max_retries,
         kb_top_k=cfg.kb_top_k,
+        max_concurrency=cfg.agy_max_concurrency,
     )
     items = storage.list_questions(only_unsolved=not args.all)
     questions = [it.question for it in items]

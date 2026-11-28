@@ -51,7 +51,8 @@ class AppConfig(BaseModel):
     solver_backend: str = Field(default="agy")  # agy | openai | mock
     agy_bin: str = Field(default="")
     agy_model: str = Field(default="gemini-3.8-flash-medium")
-    agy_batch_size: int = Field(default=5, ge=1, le=20)
+    agy_batch_size: int = Field(default=6, ge=1, le=20)
+    agy_max_concurrency: int = Field(default=3, ge=1, le=6)
     agy_timeout_seconds: int = Field(default=120, ge=5, le=600)
     agy_max_retries: int = Field(default=2, ge=0, le=5)
     kb_top_k: int = Field(default=3, ge=0, le=10)
