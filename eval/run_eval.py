@@ -151,7 +151,7 @@ def run_resilience_suite(tmpdir: Path, practice_html: str, fixtures_dir: Path) -
     }
 
 
-def run_evaluation(mode: str = "mock", agy_model: str = "gemini-3.8-flash-medium") -> dict[str, Any]:
+def run_evaluation(mode: str = "mock", agy_model: str = "gemini-3.8-flash-low") -> dict[str, Any]:
     fixtures_dir = ROOT / "eval" / "fixtures"
     dataset = json.loads((ROOT / "eval" / "dataset.json").read_text(encoding="utf-8"))
     practice_html = (fixtures_dir / "mock_chaoxing_practice.html").read_text(encoding="utf-8")
@@ -475,7 +475,7 @@ def run_evaluation(mode: str = "mock", agy_model: str = "gemini-3.8-flash-medium
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run Autonomous MOOC Learning Agent Evaluation Harness")
     parser.add_argument("--mode", choices=["mock", "agy"], default="mock")
-    parser.add_argument("--model", default="gemini-3.8-flash-medium")
+    parser.add_argument("--model", default="gemini-3.8-flash-low")
     parser.add_argument("--out", default=None, help="Optional path to save JSON report")
     args = parser.parse_args()
 

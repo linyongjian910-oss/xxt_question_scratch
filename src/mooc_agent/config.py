@@ -50,7 +50,7 @@ class AppConfig(BaseModel):
     log_dir: Path = Field(default=Path("logs"))
     solver_backend: str = Field(default="agy")  # agy | openai | mock
     agy_bin: str = Field(default="")
-    agy_model: str = Field(default="gemini-3.8-flash-medium")
+    agy_model: str = Field(default="gemini-3.8-flash-low")
     agy_batch_size: int = Field(default=6, ge=1, le=20)
     agy_max_concurrency: int = Field(default=3, ge=1, le=6)
     agy_timeout_seconds: int = Field(default=120, ge=5, le=600)
