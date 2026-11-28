@@ -1,0 +1,88 @@
+"""Hard edge-case stress tests for real Chaoxing DOM quirks and MuJin query variants."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from mooc_agent.config import AppConfig
+from mooc_agent.models import AnswerRecord, OptionItem, Question, QuestionType
+from mooc_agent.normalize import compute_stem_fingerprint, parse_options_input, strip_question_prefix
+from mooc_agent.server import create_app
+from mooc_agent.storage import Storage
+
+
+def test_chaoxing_score_and_type_tags_stripped_consistently() -> None:
+    s1 = "1. (单选题, 5.0分) 脉冲编码调制（PCM）的三个基本步骤依次为（ ）。"
+    s2 = "脉冲编码调制（PCM）的三个基本步骤依次为（ ）。（5分）"
+    s3 = "【单选题 2.5分】脉冲编码调制（PCM）的三个基本步骤依次为（ ）。"
+    assert compute_stem_fingerprint(s1) == compute_stem_fingerprint(s2)
+    assert compute_stem_fingerprint(s2) == compute_stem_fingerprint(s3)
+    assert "5.0分" not in strip_question_prefix(s1)
+
+
+def test_mujin_options_hash_delimiter_parsing() -> None:
+    opts = parse_options_input("A. 2ASK###B. 2FSK###C. 2PSK###D. OOK")
+    assert len(opts) == 4
+    assert [o.text for o in opts] == ["2ASK", "2FSK", "2PSK", "OOK"]
+
+
+def test_identical_stem_disambiguated_by_options(tmp_path: Path) -> None:
+    """Two different MOOC questions often share generic stems like '下列说法正确的是（ ）。'."""
+    cfg = AppConfig(
+        db_path=tmp_path / "ambig.db",
+        assets_dir=tmp_path / "assets",
+        kb_dir=tmp_path / "kb",
+        log_dir=tmp_path / "logs",
+        solver_backend="mock",
+    )
+    app = create_app(config=cfg)
+    storage: Storage = app.state.storage
+
+    q_a = Question(
+        question_type=QuestionType.SINGLE,
+        stem="下列说法正确的是（ ）。",
+        options=[
+            OptionItem(label="A", text="SSB 带宽等于调制信号最高频率 fm"),
+            OptionItem(label="B", text="SSB 带宽等于 4 fm"),
+        ],
+    )
+    q_b = Question(
+        question_type=QuestionType.SINGLE,
+        stem="下列说法正确的是（ ）。",
+        options=[
+            OptionItem(label="A", text="热噪声功率与带宽无关"),
+            OptionItem(label="B", text="匹配滤波器在抽样时刻使输出信噪比最大"),
+        ],
+    )
+    q_a, _ = storage.upsert_question(q_a)
+    q_b, _ = storage.upsert_question(q_b)
+    storage.save_answer(
+        AnswerRecord(
+            question_id=q_a.id,
+            answer_text="SSB 带宽等于调制信号最高频率 fm",
+            answer_items=["SSB 带宽等于调制信号最高频率 fm"],
+        )
+    )
+    storage.save_answer(
+        AnswerRecord(
+            question_id=q_b.id,
+            answer_text="匹配滤波器在抽样时刻使输出信噪比最大",
+            answer_items=["匹配滤波器在抽样时刻使输出信噪比最大"],
+        )
+    )
+
+    client = TestClient(app)
+    # Query for q_b with shuffled options and missing type!
+    resp = client.post(
+        "/api/mujin/search",
+        json={
+            "title": "下列说法正确的是（ ）。（2.0分）",
+            "options": "A. 匹配滤波器在抽样时刻使输出信噪比最大\nB. 热噪声功率与带宽无关",
+            "type": "",
+        },
+    ).json()
+    assert resp["code"] == 1
+    assert resp["matched_question_id"] == q_b.id
+    assert resp["answer"] == "匹配滤波器在抽样时刻使输出信噪比最大"

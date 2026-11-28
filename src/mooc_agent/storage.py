@@ -20,6 +20,7 @@ from .models import (
 from .normalize import (
     compute_question_fingerprint,
     compute_stem_fingerprint,
+    option_set_overlap,
     populate_fingerprints,
     text_similarity,
 )
@@ -290,19 +291,26 @@ class Storage:
                 (stem_fp,),
             ).fetchall()
             if rows:
-                # If multiple questions share a stem, prefer same type & highest option overlap
+                # Disambiguate identical stems by option-set overlap + question type!
                 best = None
                 best_score = -1.0
                 for r in rows:
                     q = Question.model_validate_json(r["q_json"])
                     a = AnswerRecord.model_validate_json(r["a_json"])
-                    score = 0.96
+                    overlap = option_set_overlap(options, q.options) if options and q.options else 0.0
+                    # If both query and stored question have options but zero overlap, penalize heavily
+                    if options and q.options and overlap == 0.0:
+                        score = 0.25
+                    else:
+                        score = 0.80 + 0.16 * overlap
+                        if not options or not q.options:
+                            score = 0.94
                     if qtype != QuestionType.UNKNOWN and q.question_type == qtype:
                         score += 0.04
                     if score > best_score:
                         best_score = score
                         best = (q, a, min(1.0, score))
-                if best:
+                if best and best_score >= 0.50:
                     return best
 
             # 3. Fuzzy stem match across answered questions
@@ -317,9 +325,14 @@ class Storage:
             for r in all_rows:
                 q = Question.model_validate_json(r["q_json"])
                 sim = text_similarity(title, q.stem)
-                if sim >= min_similarity and sim > best_sim:
-                    best_sim = sim
-                    best_fuzzy = (q, AnswerRecord.model_validate_json(r["a_json"]), sim)
+                if options and q.options:
+                    overlap = option_set_overlap(options, q.options)
+                    combined = 0.7 * sim + 0.3 * overlap
+                else:
+                    combined = sim
+                if sim >= min_similarity and combined > best_sim:
+                    best_sim = combined
+                    best_fuzzy = (q, AnswerRecord.model_validate_json(r["a_json"]), min(1.0, combined))
             return best_fuzzy
 
     def get_cached_query(self, cache_key: str) -> dict[str, Any] | None:

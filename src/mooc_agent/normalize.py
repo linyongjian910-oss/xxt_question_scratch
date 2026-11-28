@@ -11,15 +11,18 @@ from .models import OptionItem, Question, QuestionType
 
 _LEADING_NUM_RE = re.compile(
     r"^\s*(?:(?:\d+|[一二三四五六七八九十]+)\s*[\.、\)）]\s*|"
-    r"[\[【\(（]\s*(?:单选题|多选题|判断题|填空题|简答题|计算题|单选|多选|判断|填空|简答|计算)\s*[\]】\)）]\s*)+"
+    r"[\[【\(（]\s*(?:单选题|多选题|判断题|填空题|简答题|计算题|单选|多选|判断|填空|简答|计算)"
+    r"(?:[\s,，:：]*\d+(?:\.\d+)?\s*分)?\s*[\]】\)）]\s*|"
+    r"[\[【\(（]\s*\d+(?:\.\d+)?\s*分\s*[\]】\)）]\s*)+"
 )
+_TRAILING_SCORE_RE = re.compile(r"\s*[\[【\(（]\s*\d+(?:\.\d+)?\s*分\s*[\]】\)）]\s*$")
 _OPTION_PREFIX_RE = re.compile(r"^\s*([A-Ha-hＡ-Ｈａ-ｈ])\s*[\.。．、:：\)）\s]\s*")
 _WHITESPACE_RE = re.compile(r"\s+")
 _PUNCT_STRIP_RE = re.compile(r"[，,。\.；;：:！!？\?、（）\(\)\[\]【】\"'“”‘’\s]+")
 
 
 def strip_question_prefix(text: str) -> str:
-    """Remove leading question numbers and Chaoxing type tags like '1. 【单选题】'."""
+    """Remove leading question numbers, Chaoxing type/score tags, and trailing score suffixes."""
     if not text:
         return ""
     cleaned = unicodedata.normalize("NFKC", text).strip()
@@ -27,6 +30,7 @@ def strip_question_prefix(text: str) -> str:
     while prev != cleaned:
         prev = cleaned
         cleaned = _LEADING_NUM_RE.sub("", cleaned).strip()
+        cleaned = _TRAILING_SCORE_RE.sub("", cleaned).strip()
     return cleaned
 
 
@@ -101,15 +105,32 @@ def text_similarity(a: str, b: str) -> float:
     return SequenceMatcher(None, na, nb).ratio()
 
 
+def option_set_overlap(opts_a: list[OptionItem], opts_b: list[OptionItem]) -> float:
+    """Order-invariant Jaccard overlap between two option lists in [0, 1]."""
+    set_a = {normalize_loose(o.text) for o in opts_a if o.text.strip()}
+    set_b = {normalize_loose(o.text) for o in opts_b if o.text.strip()}
+    if not set_a or not set_b:
+        return 0.0
+    inter = len(set_a & set_b)
+    union = len(set_a | set_b)
+    return inter / max(1, union)
+
+
 def parse_options_input(options: str | list[str]) -> list[OptionItem]:
-    """Parse MuJin/OCS options string (newline or delimiter separated) or list into OptionItems."""
+    """Parse MuJin/OCS options string (newline, ###, or || separated) or list into OptionItems."""
     if not options:
         return []
     raw_lines: list[str]
     if isinstance(options, list):
         raw_lines = [str(x).strip() for x in options if str(x).strip()]
     else:
-        raw_lines = [line.strip() for line in re.split(r"[\r\n]+", options) if line.strip()]
+        if "###" in options:
+            parts = options.split("###")
+        elif "||" in options:
+            parts = options.split("||")
+        else:
+            parts = re.split(r"[\r\n]+", options)
+        raw_lines = [line.strip() for line in parts if line.strip()]
 
     items: list[OptionItem] = []
     for idx, raw in enumerate(raw_lines):
