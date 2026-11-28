@@ -190,7 +190,7 @@ def _write_simple_pdf(out_path: Path, lines: list[str]) -> None:
 def generate_mock_htmls(fixtures_dir: Path) -> None:
     fixtures_dir.mkdir(parents=True, exist_ok=True)
 
-    practice_html = """<!doctype html>
+    practice_html = r"""<!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><title>通信原理第3章随堂练习 - 学习通模拟页</title></head>
 <body>

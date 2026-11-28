@@ -13,7 +13,7 @@ _LEADING_NUM_RE = re.compile(
     r"^\s*(?:(?:\d+|[一二三四五六七八九十]+)\s*[\.、\)）]\s*|"
     r"[\[【\(（]\s*(?:单选题|多选题|判断题|填空题|简答题|计算题|单选|多选|判断|填空|简答|计算)\s*[\]】\)）]\s*)+"
 )
-_OPTION_PREFIX_RE = re.compile(r"^\s*([A-Ha-h])\s*[\.、:：\)）\s]\s*")
+_OPTION_PREFIX_RE = re.compile(r"^\s*([A-Ha-hＡ-Ｈａ-ｈ])\s*[\.。．、:：\)）\s]\s*")
 _WHITESPACE_RE = re.compile(r"\s+")
 _PUNCT_STRIP_RE = re.compile(r"[，,。\.；;：:！!？\?、（）\(\)\[\]【】\"'“”‘’\s]+")
 
@@ -31,12 +31,13 @@ def strip_question_prefix(text: str) -> str:
 
 
 def strip_option_prefix(text: str) -> tuple[str, str]:
-    """Return (label, cleaned_text) from an option string like 'A. 奈奎斯特'."""
-    cleaned = unicodedata.normalize("NFKC", text or "").strip()
-    m = _OPTION_PREFIX_RE.match(cleaned)
+    """Return (label, cleaned_text) preserving original option punctuation verbatim."""
+    raw = (text or "").strip()
+    m = _OPTION_PREFIX_RE.match(raw)
     if m:
-        return m.group(1).upper(), cleaned[m.end() :].strip()
-    return "", cleaned
+        label = unicodedata.normalize("NFKC", m.group(1)).upper()
+        return label, raw[m.end() :].strip()
+    return "", raw
 
 
 def normalize_text(text: str) -> str:

@@ -144,30 +144,7 @@ def _extract_formulas_and_text(
     for mjx in clone.select(".MathJax_Preview, .MathJax, .MathJax_Display, mjx-assistive-mml"):
         mjx.decompose()
 
-    # 2. Elements with data-latex / data-formula attributes
-    for elem in clone.find_all(attrs={"data-latex": True}):
-        latex = str(elem.get("data-latex", "")).strip()
-        if latex:
-            formulas.append(FormulaAsset(raw=str(elem), latex=latex, location=location))
-            elem.replace_with(f" ${latex}$ ")
-
-    # 3. KaTeX annotation
-    for katex in clone.select(".katex"):
-        ann = katex.select_one('annotation[encoding="application/x-tex"]')
-        if ann:
-            latex = ann.get_text(strip=True)
-            formulas.append(FormulaAsset(raw=str(katex), latex=latex, location=location))
-            katex.replace_with(f" ${latex}$ ")
-
-    # 4. Inline <math> (MathML)
-    for math_tag in clone.find_all("math"):
-        ann = math_tag.find("annotation")
-        latex = ann.get_text(strip=True) if ann else math_tag.get_text(" ", strip=True)
-        if latex:
-            formulas.append(FormulaAsset(raw=str(math_tag), latex=latex, location=location))
-            math_tag.replace_with(f" ${latex}$ ")
-
-    # 5. Images (including formula images & circuit diagrams)
+    # 2. Images FIRST (including formula images with data-latex AND circuit diagrams)
     for img in clone.find_all("img"):
         src = str(img.get("src") or img.get("data-original") or "").strip()
         alt = str(img.get("alt") or img.get("title") or "").strip()
@@ -177,8 +154,31 @@ def _extract_formulas_and_text(
         if src:
             asset = _save_image_asset(src, alt, location, assets_dir, base_dir)
             images.append(asset)
-        marker = f" [公式:{data_latex}] " if data_latex else (f" [图:{alt}] " if alt else " [图] ")
+        marker = f" ${data_latex}$ " if data_latex else (f" [图:{alt}] " if alt else " [图] ")
         img.replace_with(marker)
+
+    # 3. Non-image elements with data-latex / data-formula attributes
+    for elem in clone.find_all(attrs={"data-latex": True}):
+        latex = str(elem.get("data-latex", "")).strip()
+        if latex:
+            formulas.append(FormulaAsset(raw=str(elem), latex=latex, location=location))
+            elem.replace_with(f" ${latex}$ ")
+
+    # 4. KaTeX annotation
+    for katex in clone.select(".katex"):
+        ann = katex.select_one('annotation[encoding="application/x-tex"]')
+        if ann:
+            latex = ann.get_text(strip=True)
+            formulas.append(FormulaAsset(raw=str(katex), latex=latex, location=location))
+            katex.replace_with(f" ${latex}$ ")
+
+    # 5. Inline <math> (MathML)
+    for math_tag in clone.find_all("math"):
+        ann = math_tag.find("annotation")
+        latex = ann.get_text(strip=True) if ann else math_tag.get_text(" ", strip=True)
+        if latex:
+            formulas.append(FormulaAsset(raw=str(math_tag), latex=latex, location=location))
+            math_tag.replace_with(f" ${latex}$ ")
 
     # 6. Inline text formulas already written with $...$ or \(...\)
     text = clone.get_text(" ", strip=True)
