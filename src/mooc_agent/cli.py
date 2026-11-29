@@ -14,7 +14,8 @@ from .exporter import export_csv, export_json, export_markdown, generate_mujin_c
 from .extractor import extract_questions_from_html
 from .kb import LocalKnowledgeBase
 from .logging_utils import setup_logging
-from .models import SourceInfo
+from .models import AnswerRecord, Question, SourceInfo
+from .normalize import populate_fingerprints
 from .server import create_app
 from .solver import BatchSolverService, create_solver_backend
 from .storage import Storage
@@ -120,6 +121,57 @@ def cmd_solve(args: argparse.Namespace) -> int:
     return 0 if res["failed_count"] == 0 else 2
 
 
+def cmd_import_bank(args: argparse.Namespace) -> int:
+    """Import an exported JSON question bank (questions + answers) into local SQLite storage."""
+    cfg = load_config(args.config)
+    cfg.ensure_directories()
+    setup_logging(cfg.log_dir)
+    storage = Storage(cfg.db_path)
+
+    bank_path = Path(args.bank_file).resolve()
+    if not bank_path.is_file():
+        print(f"File not found: {bank_path}", file=sys.stderr)
+        return 1
+
+    raw = json.loads(bank_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, list):
+        print("Invalid question bank JSON: expected a top-level array.", file=sys.stderr)
+        return 1
+
+    inserted_q = 0
+    deduped_q = 0
+    imported_a = 0
+    for entry in raw:
+        if not isinstance(entry, dict) or "question" not in entry:
+            continue
+        q = populate_fingerprints(Question.model_validate(entry["question"]))
+        stored_q, is_new = storage.upsert_question(q)
+        if is_new:
+            inserted_q += 1
+        else:
+            deduped_q += 1
+        ans_raw = entry.get("answer")
+        if isinstance(ans_raw, dict) and (ans_raw.get("answer_text") or "").strip():
+            ans = AnswerRecord.model_validate({**ans_raw, "question_id": stored_q.id})
+            if args.overwrite_answers or storage.get_answer(stored_q.id) is None:
+                storage.save_answer(ans)
+                imported_a += 1
+
+    print(
+        json.dumps(
+            {
+                "file": str(bank_path),
+                "questions_inserted": inserted_q,
+                "questions_deduped": deduped_q,
+                "answers_imported": imported_a,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
+    return 0
+
+
 def cmd_export(args: argparse.Namespace) -> int:
     cfg = load_config(args.config)
     storage = Storage(cfg.db_path)
@@ -175,6 +227,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_sol.add_argument("--model", default=None)
     p_sol.add_argument("--job-id", default=None, help="Resume an interrupted batch job ID")
     p_sol.set_defaults(func=cmd_solve)
+
+    p_imp = sub.add_parser("import-bank", help="Import an exported JSON question bank into local SQLite DB")
+    p_imp.add_argument("bank_file", help="Path to exported JSON question bank (e.g. question_bank/mcu_comm_bank.json)")
+    p_imp.add_argument("--overwrite-answers", action="store_true", help="Overwrite existing local answers")
+    p_imp.set_defaults(func=cmd_import_bank)
 
     p_exp = sub.add_parser("export", help="Export questions & answers (json|markdown|csv|mujin)")
     p_exp.add_argument("--format", default="markdown", choices=["json", "markdown", "md", "csv", "mujin"])

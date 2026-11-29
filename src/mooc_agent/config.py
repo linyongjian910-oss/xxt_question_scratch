@@ -12,29 +12,60 @@ from pydantic import BaseModel, Field, field_validator
 
 ALLOWED_LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
-DEFAULT_AGY_CANDIDATES = (
+DEFAULT_AGY_CANDIDATES_POSIX = (
     "/Applications/Gemini.app/Contents/Helpers/agy",
+    "/Applications/Antigravity.app/Contents/Resources/bin/agy",
     "/usr/local/bin/agy",
     "/opt/homebrew/bin/agy",
+    "~/.gemini/antigravity/bin/agy",
+    "~/.local/bin/agy",
 )
 
 
+def _windows_agy_candidates() -> list[str]:
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    user_profile = os.environ.get("USERPROFILE", "")
+    out: list[str] = []
+    if local_app:
+        out.extend(
+            [
+                str(Path(local_app) / "Programs" / "Gemini" / "agy.exe"),
+                str(Path(local_app) / "Programs" / "Antigravity" / "agy.exe"),
+                str(Path(local_app) / "Programs" / "Antigravity" / "bin" / "agy.cmd"),
+                str(Path(local_app) / "Antigravity" / "bin" / "agy.exe"),
+            ]
+        )
+    if user_profile:
+        out.extend(
+            [
+                str(Path(user_profile) / ".gemini" / "antigravity" / "bin" / "agy.exe"),
+                str(Path(user_profile) / ".gemini" / "antigravity" / "bin" / "agy.cmd"),
+                str(Path(user_profile) / ".local" / "bin" / "agy.exe"),
+            ]
+        )
+    return out
+
+
 def discover_agy_binary(configured: str = "") -> str | None:
-    """Locate the AGY CLI binary from explicit config, PATH, or known macOS locations."""
+    """Locate the AGY CLI binary across macOS, Linux, and Windows."""
     candidates: list[str] = []
     if configured:
         candidates.append(configured)
     env_bin = os.environ.get("MOOC_AGENT_AGY_BIN", "").strip()
     if env_bin:
         candidates.append(env_bin)
-    found_in_path = shutil.which("agy")
-    if found_in_path:
-        candidates.append(found_in_path)
-    candidates.extend(DEFAULT_AGY_CANDIDATES)
+    for exe_name in ("agy", "agy.exe", "agy.cmd"):
+        found_in_path = shutil.which(exe_name)
+        if found_in_path:
+            candidates.append(found_in_path)
+    if os.name == "nt":
+        candidates.extend(_windows_agy_candidates())
+    else:
+        candidates.extend(DEFAULT_AGY_CANDIDATES_POSIX)
 
     for candidate in candidates:
         p = Path(candidate).expanduser()
-        if p.is_file() and os.access(p, os.X_OK):
+        if p.is_file() and (os.name == "nt" or os.access(p, os.X_OK)):
             return str(p)
     return None
 

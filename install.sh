@@ -30,6 +30,11 @@ if [ ! -f config.json ]; then
   echo "==> Created config.json from config.example.json"
 fi
 
+if [ -f "question_bank/mcu_comm_bank.json" ]; then
+  echo "==> Importing bundled starter question bank..."
+  .venv/bin/mooc-agent import-bank question_bank/mcu_comm_bank.json
+fi
+
 echo "==> Running environment doctor check..."
 .venv/bin/mooc-agent doctor
 

@@ -9,7 +9,7 @@
 
 本机已就绪的核心运行环境：
 - **OS**: macOS (Apple Silicon / aarch64)
-- **Python**: 系统 Homebrew Python 3.15.2，且 `uv` 已安装并缓存 `CPython 3.12.14`（`/Users/allphata/.local/share/uv/python/cpython-3.12-macos-aarch64-none/bin/python3.12`）。选择 **Python 3.12** 作为项目虚拟环境版本，可确保 FastAPI、Pydantic、BeautifulSoup4、lxml、pypdf、python-pptx、Pillow 等依赖的预编译 wheel 稳定兼容。
+- **Python**: 系统 Homebrew Python 3.15.2，且 `uv` 已安装并缓存 `CPython 3.12.14`（`~/.local/share/uv/python/cpython-3.12-macos-aarch64-none/bin/python3.12`）。选择 **Python 3.12** 作为项目虚拟环境版本，可确保 FastAPI、Pydantic、BeautifulSoup4、lxml、pypdf、python-pptx、Pillow 等依赖的预编译 wheel 稳定兼容。
 - **Node.js**: v26.7.0 / npm（可用于可选的脚本检查或 Playwright 测试）
 - **Git**: 已安装
 - **AGY CLI (`agy`)**: 已在本地发现并验证 `/Applications/Gemini.app/Contents/Helpers/agy` (v1.5.5)！

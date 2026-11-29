@@ -130,3 +130,23 @@ def test_kb_indexes_md_pptx_and_pdf(tmp_path: Path) -> None:
 
     pdf_hits = kb.search("Hamming code CRC error detection", top_k=3)
     assert any("channel_coding_summary.pdf" in c.title for c in pdf_hits)
+
+
+def test_import_bank_cli_loads_bundled_question_bank(tmp_path: Path) -> None:
+    from mooc_agent.cli import main as cli_main
+
+    bank_file = Path(__file__).resolve().parent.parent / "question_bank" / "mcu_comm_bank.json"
+    assert bank_file.is_file()
+    cfg_file = tmp_path / "cfg.json"
+    db_file = tmp_path / "imported.db"
+    cfg_file.write_text(
+        f'{{"host":"127.0.0.1","db_path":"{db_file}","assets_dir":"{tmp_path / "a"}","kb_dir":"{tmp_path / "k"}","log_dir":"{tmp_path / "l"}"}}',
+        encoding="utf-8",
+    )
+    rc = cli_main(["--config", str(cfg_file), "import-bank", str(bank_file)])
+    assert rc == 0
+    st = Storage(db_file)
+    stats = st.stats()
+    assert stats["questions"] >= 30
+    assert stats["answered"] >= 30
+
