@@ -1933,6 +1933,49 @@
   },
   {
     "question": {
+      "id": "q_3b08ca423e71f308",
+      "fingerprint": "3b08ca423e71f308165e59ce",
+      "stem_fingerprint": "008211fff7ce90a1be2421d3",
+      "question_type": "completion",
+      "stem": "中断请求配置地址寄存器有1个,中断请求配置数据寄存器有几个?",
+      "options": [],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:39:40+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_3b08ca423e71f308",
+      "answer_text": "8",
+      "answer_items": [
+        "8"
+      ],
+      "answer_labels": [],
+      "explanation": "在微控制器与计算机体系结构中（以经典的Freescale/NXP S12X/MC9S12X系列MCU中断管理模块为例），为了对多达128个中断源进行灵活的优先级与路由配置，同时节省I/O寄存器地址空间，采用了间接窗口寻址机制：\n1. 包含1个中断请求配置地址寄存器（INT_CFADDR，Interrupt Request Configuration Address Register），用于索引和指定当前待配置的中断向量窗口组基地址；\n2. 包含8个中断请求配置数据寄存器（INT_CFDATA0 ~ INT_CFDATA7，Interrupt Request Configuration Data Registers），用于映射并配置当前选中组内的8个中断请求源的中断优先级及处理核心。\n因此，中断请求配置数据寄存器共有8个。",
+      "evidence": [
+        "Freescale/NXP S12X/MC9S12X Interrupt Module Reference Manual (INTV1)",
+        "INT_CFADDR (Interrupt Request Configuration Address Register) & INT_CFDATA0~INT_CFDATA7 (Interrupt Request Configuration Data Registers 0-7)"
+      ],
+      "confidence": 1.0,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:51:17+00:00"
+    }
+  },
+  {
+    "question": {
       "id": "q_e62ca46e0b74823e",
       "fingerprint": "e62ca46e0b74823e755f8b1c",
       "stem_fingerprint": "a7c1aec79901760c521dd03a",
@@ -2041,6 +2084,516 @@
       "solver_backend": "agy",
       "solver_model": "gemini-3.8-flash-low",
       "updated_at": "2026-11-29T06:43:11+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_1c4ec4bdda644af8",
+      "fingerprint": "1c4ec4bdda644af85a4c099b",
+      "stem_fingerprint": "b5d950cc7781b9f27ccdbce9",
+      "question_type": "single",
+      "stem": "对于一个总线频率为16MHz的微控制器,其SCI最高支持的波特率是多少?",
+      "options": [
+        {
+          "label": "A",
+          "text": "16M",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "500k",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "C",
+          "text": "9600",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "D",
+          "text": "1M",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:43:14+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_1c4ec4bdda644af8",
+      "answer_text": "1M",
+      "answer_items": [
+        "1M"
+      ],
+      "answer_labels": [
+        "D"
+      ],
+      "explanation": "在常见的微控制器体系架构（如Freescale/NXP S12、ColdFire、HCS08等嵌入式单片机）中，SCI（串行通信接口）波特率通常由总线时钟（Bus Clock）经16倍过采样分频生成。计算公式为：Baud Rate = Bus Clock / (16 × SBR)，其中SBR为波特率设置分频寄存器值。SBR的最小有效分频值为1，因此SCI所能支持的最高波特率为 Bus Clock / 16。对于总线频率为16MHz的微控制器，最高波特率 = 16MHz / 16 = 1MHz。对照选项，D选项为1M。",
+      "evidence": [
+        "微控制器SCI波特率计算公式: Baud Rate = Bus Clock / (16 * SBR), 当分频系数SBR取最小值1时, 最高支持的波特率为 Bus Clock / 16 = 16MHz / 16 = 1MHz"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:43:24+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_19ec661c5029492e",
+      "fingerprint": "19ec661c5029492ed82c7a84",
+      "stem_fingerprint": "000eabfc9f4b03a32d95cad4",
+      "question_type": "single",
+      "stem": "SCI0的控制寄存器2 SCI0CR2 里的TE RE 的作用?",
+      "options": [
+        {
+          "label": "A",
+          "text": "发送和接收的中断标志位",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "发送和接收的中断使能位",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "C",
+          "text": "发送和接收的错误标志",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "D",
+          "text": "发送和接收使能位",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:43:27+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_19ec661c5029492e",
+      "answer_text": "发送和接收使能位",
+      "answer_items": [
+        "发送和接收使能位"
+      ],
+      "answer_labels": [
+        "D"
+      ],
+      "explanation": "在微控制器（如飞思卡尔/恩智浦 S12 系列）的串行通信接口（SCI）中，控制寄存器 SCIxCR2（SCI Control Register 2）的位定义中：\n- TE（Transmitter Enable）：发送器使能位，置 1 使能发送器，置 0 禁止发送。\n- RE（Receiver Enable）：接收器使能位，置 1 使能接收器，置 0 禁止接收。\n因此 TE 和 RE 的作用分别是发送和接收使能位。对应的选项为 D。",
+      "evidence": [
+        "微机原理与接口技术/嵌入式微控制器（如MC9S12 / Freescale S12系列MCU）SCI模块规范：SCI0CR2控制寄存器中，TE为Transmitter Enable（发送使能位），RE为Receiver Enable（接收使能位）。"
+      ],
+      "confidence": 0.99,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:43:36+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_261fe0ec7c66f296",
+      "fingerprint": "261fe0ec7c66f296fce2c820",
+      "stem_fingerprint": "5b56e3b3dea11f0491aec774",
+      "question_type": "multiple",
+      "stem": "过取样可以实现:",
+      "options": [
+        {
+          "label": "A",
+          "text": "毛刺滤波",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "位同步",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "C",
+          "text": "增大时钟偏差容限",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "D",
+          "text": "提高波特率",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:43:40+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_261fe0ec7c66f296",
+      "answer_text": "毛刺滤波#位同步#增大时钟偏差容限",
+      "answer_items": [
+        "毛刺滤波",
+        "位同步",
+        "增大时钟偏差容限"
+      ],
+      "answer_labels": [
+        "A",
+        "B",
+        "C"
+      ],
+      "explanation": "在数字通信及异步串行通信（如UART接收机）中，过采样（Oversampling，如8倍、16倍过采样）的主要作用包括：\n1. 毛刺滤波（A）：通过对一个比特周期内进行多次采样并采取多数表决判决机制（如3次取2次），能够有效滤除通信线路上瞬时的窄脉冲毛刺和噪声干扰。\n2. 位同步（B）：通过过采样时钟检测起始位的边沿（下降沿），并在检测到边沿后重新校准计数器，使得接收端能在比特周期的正中间点进行最佳判决采样，实现位同步与符号定时恢复。\n3. 增大时钟偏差容限（C）：由于在比特中心区域采样且可以通过边沿实时校正相位，即使收发双方的时钟存在一定的频率偏差（晶振频差/时钟偏差），仍能准确采样，显著增大了对时钟偏差的容忍度。\n4. 选项D错误：过采样并不会提高数据传输的波特率，波特率是由符号周期决定的，过采样仅增加了接收端的采样频率以提高解调可靠性。\n因此，过采样可以实现毛刺滤波、位同步、增大时钟偏差容限。",
+      "evidence": [
+        "数字通信/UART异步通信过采样技术原理：过采样（如16倍过采样）通过多次采样取多数表决进行毛刺滤波消除尖峰干扰；利用起始位的下降沿检测与过采样计数器对准数据位的中心位置实现位同步提取；在采样时钟与发送时钟存在一定频偏/时钟偏差时，通过中心点多次采样能容忍更大的时钟相位与频率偏差；而过采样需要更高采样率的时钟，并不提高波特率（波特率由符号传输速率决定）。"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:43:55+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_057ff24783fd4257",
+      "fingerprint": "057ff24783fd4257d1e6502b",
+      "stem_fingerprint": "c0ae125090cf0ec416f0256c",
+      "question_type": "multiple",
+      "stem": "起始位可用于实现:",
+      "options": [
+        {
+          "label": "A",
+          "text": "位同步",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "帧同步",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "C",
+          "text": "提取位同步时钟",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "D",
+          "text": "毛刺滤波",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:43:58+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_057ff24783fd4257",
+      "answer_text": "位同步#帧同步",
+      "answer_items": [
+        "位同步",
+        "帧同步"
+      ],
+      "answer_labels": [
+        "A",
+        "B"
+      ],
+      "explanation": "在异步串行通信（如UART）中，空闲状态线路通常维持高电平。当有数据传输时，首先发送一个起始位（低电平）：\\n1. 起始位的下降沿为接收端提供了字符/帧传输开始的时序参考点，使接收器识别出新的一帧/字符数据的到达，从而建立帧同步（字符同步）；\\n2. 接收器利用起始位的下降沿重置本地波特率发生器/采样计数器，从而在字符传输期间与发送端的位定时保持对齐，实现位同步。\\n因此，起始位可用于实现位同步和帧同步。",
+      "evidence": [
+        "通信原理 / 异步串行通信（UART）协议原理"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:44:08+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_68087c8cbbcf5bd4",
+      "fingerprint": "68087c8cbbcf5bd42c1ace9e",
+      "stem_fingerprint": "51fd33c707802a17862286fe",
+      "question_type": "judgement",
+      "stem": "SCI的内部有TDR ,RDR,但是只有一个用户接口。",
+      "options": [
+        {
+          "label": "A",
+          "text": "对",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "错",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:44:11+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_68087c8cbbcf5bd4",
+      "answer_text": "正确",
+      "answer_items": [
+        "正确"
+      ],
+      "answer_labels": [
+        "A"
+      ],
+      "explanation": "在典型的微控制器/DSP（如TI C2000系列等）串行通信接口（SCI）中，发送与接收数据具有双缓冲架构，内部包含发送数据寄存器（TDR / SCITXBUF）和接收数据寄存器（RDR / SCIRXBUF）。但对于用户软件接口而言，通常映射到同一个逻辑寄存器地址/用户数据接口（例如写操作访问TDR，读操作访问RDR），因此对外表现为只有一个统一的用户数据接口。故该判断题表述正确。",
+      "evidence": [
+        "微机原理/单片机/DSP串行通信接口(SCI)结构：SCI内部具有发送数据寄存器(TDR/SCITXBUF)和接收数据寄存器(RDR/SCIRXBUF)双缓冲结构，但在CPU/用户编程接口上通常共用一个寄存器地址/接口(例如SCIDAT或由读写操作区分的数据寄存器)，即逻辑上/用户访问上为一个用户接口。"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:44:21+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_3bca1c10c5647ab2",
+      "fingerprint": "3bca1c10c5647ab2c0f2f520",
+      "stem_fingerprint": "da6338bef1f2a7bcb4637b80",
+      "question_type": "judgement",
+      "stem": "SCI的状态寄存器是可读可写的,硬件置位,软件清零。",
+      "options": [
+        {
+          "label": "A",
+          "text": "对",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "错",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:44:24+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_3bca1c10c5647ab2",
+      "answer_text": "错误",
+      "answer_items": [
+        "错误"
+      ],
+      "answer_labels": [
+        "B"
+      ],
+      "explanation": "在典型的微控制器/DSP（如 TI C2000 系列 DSP 等微机原理与嵌入式系统）中，SCI（串行通信接口）的状态寄存器（如 SCIRXST）主要用于反映当前通信接口的工作状态（例如接收就绪、帧错误、奇偶校验错、超限错误等）。状态寄存器是只读的（Read-Only），其状态标志位由硬件在满足特定条件时置位；清除这些标志位通常由硬件操作完成（例如读取接收数据缓冲区 SCIRXBUF 会自动清除 RXRDY 等标志），或者通过向复位控制位写控制字进行复位，而不是“可读可写”的通用寄存器。因此题干描述“SCI的状态寄存器是可读可写的”是错误的。",
+      "evidence": [
+        "DSP/微控制器串行通信接口 (SCI) 寄存器规范：状态寄存器（如 SCIRXST、SCICTL2/SCIRXBUF 状态标志等）通常为只读 (Read-Only) 寄存器，由硬件置位，其状态位的清除通常通过硬件事件（如读取接收缓冲寄存器 SCIRXBUF 或接收到复位信号）自动清零，而非通用的可读可写软件清零寄存器。"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:44:35+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_124fde860b10f11c",
+      "fingerprint": "124fde860b10f11c5f5557f7",
+      "stem_fingerprint": "071d7f1910115b10c37d76aa",
+      "question_type": "judgement",
+      "stem": "SCI的发送、接收都是双缓存的,但其中一个缓存时移位寄存器",
+      "options": [
+        {
+          "label": "A",
+          "text": "对",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "错",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:44:38+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_124fde860b10f11c",
+      "answer_text": "正确",
+      "answer_items": [
+        "正确"
+      ],
+      "answer_labels": [
+        "A"
+      ],
+      "explanation": "在典型的嵌入式处理器/DSP（如TI C2000系列等）中，SCI（串行通信接口）的发送器和接收器均采用双级缓冲（双缓冲）结构：\\n1. 发送部分包含发送缓冲寄存器（SCITXBUF）和发送移位寄存器（TXSHF）；\\n2. 接收部分包含接收移位寄存器（RXSHF）和接收缓冲寄存器（SCIRXBUF）。\\n因此题干描述“SCI的发送、接收都是双缓存的，但其中一个缓存是移位寄存器”表述正确（题干中“缓存时”为“缓存是”的常见排版同音笔误）。",
+      "evidence": [
+        "DSP/MCU微控制器原理与应用：SCI（串行通信接口）发送缓冲器包括SCITXBUF和发送移位寄存器TXSHF；接收缓冲器包括SCIRXBUF和接收移位寄存器RXSHF。两者均采用双缓冲结构，其中一个均为移位寄存器。"
+      ],
+      "confidence": 0.95,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:44:47+00:00"
+    }
+  },
+  {
+    "question": {
+      "id": "q_7a900c59cadf73ee",
+      "fingerprint": "7a900c59cadf73ee7f924574",
+      "stem_fingerprint": "667bbe80d2dbb7b46e925393",
+      "question_type": "judgement",
+      "stem": "SCI的发送接收移位寄存器是没有用户接口的,也就意味着软件无法直接访问",
+      "options": [
+        {
+          "label": "A",
+          "text": "对",
+          "images": [],
+          "formulas": []
+        },
+        {
+          "label": "B",
+          "text": "错",
+          "images": [],
+          "formulas": []
+        }
+      ],
+      "images": [],
+      "formulas": [],
+      "source": {
+        "platform": "chaoxing",
+        "course_name": "",
+        "chapter_name": "",
+        "page_title": "mujin_live_search",
+        "page_url": "",
+        "source_question_id": "",
+        "captured_at": "2026-11-29T06:44:50+00:00"
+      },
+      "is_incomplete": false,
+      "incomplete_reasons": [],
+      "reference_answer": null
+    },
+    "answer": {
+      "question_id": "q_7a900c59cadf73ee",
+      "answer_text": "正确",
+      "answer_items": [
+        "正确"
+      ],
+      "answer_labels": [
+        "A"
+      ],
+      "explanation": "在DSP/嵌入式微控制器（如TI C2000系列等）的SCI（串行通信接口）架构中，发送移位寄存器（TXSHF）和接收移位寄存器（RXSHF）属于底层硬件移位逻辑，用于逐位串行发送和接收数据。这两个移位寄存器没有直接映射到用户可访问的地址空间（没有用户接口/软件寄存器接口），软件程序无法直接读写它们，只能通过SCITXBUF（发送数据缓冲寄存器）和SCIRXBUF（接收数据缓冲寄存器）来进行数据的写入与读取。因此，题干表述正确。",
+      "evidence": [
+        "DSP/微控制器原理与应用：SCI（串行通信接口）发送移位寄存器（TXSHF）和接收移位寄存器（RXSHF）在硬件内部完成串并转换，对用户程序透明，没有对应的内存映射寄存器或地址，软件无法直接读取或写入移位寄存器，只能通过发送数据缓冲寄存器（SCITXBUF）和接收数据缓冲寄存器（SCIRXBUF）间接访问。"
+      ],
+      "confidence": 0.98,
+      "needs_review": false,
+      "review_status": "pending_review",
+      "solver_backend": "agy",
+      "solver_model": "gemini-3.8-flash-low",
+      "updated_at": "2026-11-29T06:45:00+00:00"
     }
   }
 ]

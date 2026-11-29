@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import subprocess
+import tempfile
 import threading
 import time
 import uuid
@@ -127,16 +128,29 @@ def build_batch_prompt(
 
         q_blocks.append("\n".join(lines))
 
+    if image_dirs:
+        tool_policy = (
+            "TOOL POLICY: ONLY use your file-reading tool to inspect the exact local_file image path(s) listed below. "
+            "Do NOT run shell commands, do NOT list or grep directories, and do NOT search the web.\n\n"
+        )
+    else:
+        tool_policy = (
+            "CRITICAL TOOL POLICY: Do NOT call ANY tools (no shell commands, no file reads, no directory listings, no web searches). "
+            "Answer directly in ONE turn from your own knowledge and the Local Knowledge Base Evidence already provided below.\n\n"
+        )
+
     prompt = (
-        "You are an expert Communication Engineering & university coursework tutor.\n"
+        tool_policy
+        + "You are an expert Communication Engineering, Microcontroller (MCU), Digital/Analog Circuits & university coursework tutor.\n"
         "Analyze each practice question below carefully and return ONLY the JSON object matching the required schema.\n\n"
         "Strict rules:\n"
         "1. Preserve every question_id exactly as given.\n"
         "2. For single/multiple choice questions, put the EXACT FULL OPTION TEXT (without leading 'A.'/'B.') into answer_items "
         "so the answer stays valid even if options are shuffled. Join answer_items with '#' in answer_text.\n"
         "3. For judgement questions, set answer_items to ['正确'] or ['错误'] and answer_text to '正确' or '错误'.\n"
-        "4. For completion/calculation questions, show step-by-step derivation in explanation, and give the concise final value "
-        "(with standard unit if applicable) in answer_items and answer_text.\n"
+        "4. For completion/calculation questions, show step-by-step derivation in explanation, and put ONLY ONE concise final value "
+        "per blank into answer_items (NEVER put synonyms or alternative phrasings as extra elements in answer_items; only include multiple "
+        "elements in answer_items when the question literally has multiple blanks). Set answer_text to '#'.join(answer_items).\n"
         "5. If a question references a local_file image (circuit schematic, logic gates, timing waveform, spectrum plot, or formula image), "
         "you MUST READ that image file first, carefully inspect every component value, node connection, gate symbol, truth table, and axis label, "
         "derive the answer step by step in explanation, and then choose the exact matching answer.\n"
@@ -220,11 +234,14 @@ class AgyCLIBackend(BaseSolverBackend):
             selected_model,
             len(image_dirs),
         )
+        isolated_cwd = Path(tempfile.gettempdir()) / "mooc_agent_agy_cwd"
+        isolated_cwd.mkdir(parents=True, exist_ok=True)
         try:
             proc = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
+                cwd=str(isolated_cwd),
                 timeout=self.timeout_seconds + 20,
                 check=False,
             )
