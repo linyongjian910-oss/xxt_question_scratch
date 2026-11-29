@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -322,15 +323,25 @@ class Storage:
             ).fetchall()
             best_fuzzy = None
             best_sim = 0.0
+            q_ascii_tokens = set(re.findall(r"[a-z0-9]+", title.lower()))
             for r in all_rows:
                 q = Question.model_validate_json(r["q_json"])
                 sim = text_similarity(title, q.stem)
+                if sim < min_similarity:
+                    continue
                 if options and q.options:
                     overlap = option_set_overlap(options, q.options)
+                    # Different option sets -> cannot be the same choice question (e.g. PC vs SP)!
+                    if overlap < 0.25:
+                        continue
                     combined = 0.7 * sim + 0.3 * overlap
                 else:
+                    # For non-option questions, guard against differing technical tokens (e.g. PC vs SP, 4kHz vs 8kHz)
+                    cand_ascii = set(re.findall(r"[a-z0-9]+", q.stem.lower()))
+                    if q_ascii_tokens and cand_ascii and q_ascii_tokens != cand_ascii:
+                        continue
                     combined = sim
-                if sim >= min_similarity and combined > best_sim:
+                if combined > best_sim:
                     best_sim = combined
                     best_fuzzy = (q, AnswerRecord.model_validate_json(r["a_json"]), min(1.0, combined))
             return best_fuzzy

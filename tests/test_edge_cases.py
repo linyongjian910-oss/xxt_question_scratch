@@ -174,3 +174,46 @@ def test_ingest_auto_solve_and_inline_image_ssrf_guard(tmp_path: Path) -> None:
     assert len(items[0]["question"]["images"]) == 1
 
 
+def test_fuzzy_search_does_not_confuse_pc_and_sp_registers(tmp_path: Path) -> None:
+    """Regression test: 'PC' vs 'SP' questions with different options must NOT collide via fuzzy match."""
+    cfg = AppConfig(
+        db_path=tmp_path / "pc_sp.db",
+        assets_dir=tmp_path / "assets",
+        kb_dir=tmp_path / "kb",
+        log_dir=tmp_path / "logs",
+        solver_backend="mock",
+        allow_live_solve_on_search=False,
+    )
+    app = create_app(config=cfg)
+    storage: Storage = app.state.storage
+    q_pc, _ = storage.upsert_question(
+        Question(
+            question_type=QuestionType.SINGLE,
+            stem="关于特殊功能寄存器PC的值说法正确的是？",
+            options=[
+                OptionItem(label="A", text="该寄存器存储需要取指令的地址"),
+                OptionItem(label="B", text="该寄存器始终为0"),
+            ],
+        )
+    )
+    storage.save_answer(
+        AnswerRecord(
+            question_id=q_pc.id,
+            answer_text="该寄存器存储需要取指令的地址",
+            answer_items=["该寄存器存储需要取指令的地址"],
+        )
+    )
+
+    client = TestClient(app)
+    resp = client.post(
+        "/api/mujin/search",
+        json={
+            "title": "关于特殊功能寄存器SP的值说法正确的是？",
+            "options": "A. 指向堆栈栈顶地址\nB. 存储乘法结果",
+            "type": "single",
+        },
+    ).json()
+    assert resp["code"] == 0, f"Must not falsely match PC question for SP query: {resp}"
+
+
+

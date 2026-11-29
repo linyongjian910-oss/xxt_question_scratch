@@ -12,6 +12,7 @@ from urllib.parse import parse_qs
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 from .config import AppConfig, load_config
 from .exporter import export_csv, export_json, export_markdown, generate_mujin_config
@@ -354,8 +355,21 @@ def create_app(
                     )
                     stored_q, _ = storage.upsert_question(live_q)
                     try:
-                        service = get_solver_service()
-                        service.solve_questions([stored_q], batch_size=1)
+                        live_backend = solver_backend or create_solver_backend(
+                            cfg.model_copy(
+                                update={"agy_timeout_seconds": min(cfg.agy_timeout_seconds, 45)}
+                            )
+                        )
+                        live_service = BatchSolverService(
+                            storage=storage,
+                            kb=kb,
+                            backend=live_backend,
+                            batch_size=1,
+                            max_retries=1,
+                            kb_top_k=cfg.kb_top_k,
+                            max_concurrency=1,
+                        )
+                        live_service.solve_questions([stored_q], batch_size=1)
                         live_ans = storage.get_answer(stored_q.id)
                         if live_ans and live_ans.answer_text:
                             found = (stored_q, live_ans, 1.0)
@@ -431,7 +445,8 @@ def create_app(
             options=payload.get("options") if payload.get("options") is not None else "",
             type=str(payload.get("type") or ""),
         )
-        return _run_mujin_search(req)
+        # Run blocking SQLite/AGY work in worker threadpool so the asyncio event loop NEVER freezes!
+        return await run_in_threadpool(_run_mujin_search, req)
 
     @app.get("/api/mujin/search", response_model=MuJinSearchResponse)
     def mujin_search_get(
