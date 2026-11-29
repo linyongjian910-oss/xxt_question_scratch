@@ -10,12 +10,16 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 from .config import AppConfig, load_config
 from .exporter import export_csv, export_json, export_markdown, generate_mujin_config
-from .extractor import extract_questions_from_html, infer_question_type
+from .extractor import (
+    extract_and_localize_inline_images,
+    extract_questions_from_html,
+    infer_question_type,
+)
 from .kb import LocalKnowledgeBase
 from .logging_utils import redact_secrets, setup_logging
 from .matcher import match_answer_to_options
@@ -317,17 +321,31 @@ def create_app(
                 # Re-check in case another concurrent request just solved it
                 found = storage.find_best_match(title, parsed_opts, qtype=qtype)
                 if found is None:
+                    clean_title, stem_images = extract_and_localize_inline_images(
+                        title, cfg.assets_dir, location="stem"
+                    )
+                    opt_images = []
+                    for opt in parsed_opts:
+                        clean_opt_text, o_imgs = extract_and_localize_inline_images(
+                            opt.text, cfg.assets_dir, location=f"option:{opt.label}"
+                        )
+                        opt.text = clean_opt_text
+                        opt.images = [im.local_path or im.src for im in o_imgs]
+                        opt_images.extend(o_imgs)
+                    all_imgs = stem_images + opt_images
                     logger.info(
-                        "MuJin search MISS -> live AGY solve: type=%s opts=%d title=%s",
+                        "MuJin search MISS -> live AGY solve: type=%s opts=%d imgs=%d title=%s",
                         qtype.value,
                         len(parsed_opts),
-                        title[:60],
+                        len(all_imgs),
+                        clean_title[:60],
                     )
                     live_q = populate_fingerprints(
                         Question(
                             question_type=qtype,
-                            stem=strip_question_prefix(title) or title,
+                            stem=strip_question_prefix(clean_title) or clean_title,
                             options=parsed_opts,
+                            images=all_imgs,
                             source=SourceInfo(
                                 platform="chaoxing",
                                 page_title="mujin_live_search",
@@ -427,7 +445,7 @@ def create_app(
         return _run_mujin_search(req)
 
     @app.post("/api/ingest/html")
-    def ingest_html(req: IngestHTMLRequest) -> dict[str, Any]:
+    def ingest_html(req: IngestHTMLRequest, background_tasks: BackgroundTasks) -> dict[str, Any]:
         base_dir = Path(req.base_dir).resolve() if req.base_dir else None
         extracted = extract_questions_from_html(
             req.html,
@@ -436,11 +454,29 @@ def create_app(
             base_dir=base_dir,
         )
         result = storage.upsert_questions(extracted)
+        q_ids = [q.id for q in result["questions"]]
+        auto_solve_triggered = False
+        if req.auto_solve and q_ids:
+            unsolved_items = storage.list_questions(only_unsolved=True, question_ids=q_ids)
+            unsolved_qs = [it.question for it in unsolved_items]
+            if unsolved_qs:
+                auto_solve_triggered = True
+
+                def _bg_solve(qs: list[Question]) -> None:
+                    try:
+                        logger.info("Background auto-solve started for %d ingested questions", len(qs))
+                        get_solver_service().solve_questions(qs)
+                    except Exception as exc:
+                        logger.warning("Background auto-solve failed: %s", redact_secrets(str(exc)))
+
+                background_tasks.add_task(_bg_solve, unsolved_qs)
+
         return {
             "total": result["total"],
             "inserted": result["inserted"],
             "deduped": result["deduped"],
-            "question_ids": [q.id for q in result["questions"]],
+            "question_ids": q_ids,
+            "auto_solve_triggered": auto_solve_triggered,
         }
 
     @app.post("/api/ingest/questions")

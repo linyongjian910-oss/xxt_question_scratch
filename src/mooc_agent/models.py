@@ -135,6 +135,7 @@ class IngestHTMLRequest(BaseModel):
     html: str
     source: SourceInfo = Field(default_factory=SourceInfo)
     base_dir: str | None = None
+    auto_solve: bool = False
 
 
 class IngestQuestionsRequest(BaseModel):

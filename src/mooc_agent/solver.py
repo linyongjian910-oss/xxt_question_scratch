@@ -137,7 +137,9 @@ def build_batch_prompt(
         "3. For judgement questions, set answer_items to ['正确'] or ['错误'] and answer_text to '正确' or '错误'.\n"
         "4. For completion/calculation questions, show step-by-step derivation in explanation, and give the concise final value "
         "(with standard unit if applicable) in answer_items and answer_text.\n"
-        "5. If a question references a local_file image (circuit/waveform/formula diagram), READ that image file first before answering.\n"
+        "5. If a question references a local_file image (circuit schematic, logic gates, timing waveform, spectrum plot, or formula image), "
+        "you MUST READ that image file first, carefully inspect every component value, node connection, gate symbol, truth table, and axis label, "
+        "derive the answer step by step in explanation, and then choose the exact matching answer.\n"
         "6. If a question is incomplete or ambiguous, set needs_review=true and confidence <= 0.4, and explain what is missing.\n"
         "7. Cite local KB evidence titles in evidence[] whenever used, or state core textbook theorem/formula used.\n\n"
         + "\n\n".join(q_blocks)
@@ -178,11 +180,13 @@ class AgyCLIBackend(BaseSolverBackend):
     def __init__(
         self,
         agy_bin: str,
-        model: str = "gemini-3.8-flash-medium",
+        model: str = "gemini-3.8-flash-low",
+        vision_model: str = "gemini-3.8-flash-medium",
         timeout_seconds: int = 120,
     ) -> None:
         self.agy_bin = agy_bin
         self.model_name = model
+        self.vision_model_name = vision_model or model
         self.timeout_seconds = timeout_seconds
 
     def solve_batch(
@@ -192,6 +196,7 @@ class AgyCLIBackend(BaseSolverBackend):
     ) -> list[dict[str, Any]]:
         prompt, image_dirs = build_batch_prompt(questions, evidence_map)
         schema_str = json.dumps(BATCH_OUTPUT_SCHEMA, ensure_ascii=False)
+        selected_model = self.vision_model_name if image_dirs else self.model_name
 
         cmd = [
             self.agy_bin,
@@ -203,8 +208,8 @@ class AgyCLIBackend(BaseSolverBackend):
             "--json-schema",
             schema_str,
         ]
-        if self.model_name:
-            cmd.extend(["--model", self.model_name])
+        if selected_model:
+            cmd.extend(["--model", selected_model])
         for img_dir in image_dirs:
             cmd.extend(["--add-dir", img_dir])
         cmd.extend(["-p", prompt])
@@ -212,7 +217,7 @@ class AgyCLIBackend(BaseSolverBackend):
         logger.info(
             "Invoking AGY CLI batch solve: count=%d model=%s img_dirs=%d",
             len(questions),
-            self.model_name,
+            selected_model,
             len(image_dirs),
         )
         try:
@@ -383,6 +388,7 @@ def create_solver_backend(cfg: AppConfig) -> BaseSolverBackend:
         return AgyCLIBackend(
             agy_bin=agy_bin,
             model=cfg.agy_model,
+            vision_model=cfg.agy_vision_model,
             timeout_seconds=cfg.agy_timeout_seconds,
         )
     if cfg.solver_backend == "openai":

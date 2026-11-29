@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import ipaddress
+import logging
 import re
 import shutil
+import socket
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import urlparse
 
+import httpx
 from bs4 import BeautifulSoup, Tag
+
+logger = logging.getLogger("mooc_agent.extractor")
 
 from .models import (
     FormulaAsset,
@@ -39,6 +46,99 @@ _CHAOXING_ANSWERTYPE_MAP = {
 }
 
 _DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp|svg\+xml);base64,(.+)$", re.I | re.S)
+_IMG_TAG_SRC_RE = re.compile(r"""<img[^>]+src=['"]([^'"]+)['"][^>]*>""", re.I)
+_RAW_IMG_URL_RE = re.compile(
+    r"""https?://[^\s"'<>]+?\.(?:png|jpe?g|gif|webp|bmp)(?:\?[^\s"'<>]*)?""", re.I
+)
+
+
+def _is_safe_public_url(url: str) -> bool:
+    """Block SSRF against loopback, private, link-local, or non-HTTP(S) addresses."""
+    try:
+        parsed = urlparse(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        host = parsed.hostname.lower()
+        if host in {"localhost", "127.0.0.1", "::1"}:
+            return False
+        infos = socket.getaddrinfo(host, None)
+        for info in infos:
+            ip = ipaddress.ip_address(info[4][0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_reserved:
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def download_public_image_asset(
+    url: str,
+    assets_dir: Path | None,
+    location: str = "stem",
+    alt: str = "",
+) -> ImageAsset:
+    """Safely download a public CDN image (no cookies/auth) into assets_dir for multimodal AGY solving."""
+    asset = ImageAsset(src=url, alt=alt, location=location)
+    if assets_dir is None or not _is_safe_public_url(url):
+        return asset
+    assets_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+            resp = client.get(url, headers={"User-Agent": "Mozilla/5.0"})
+            if resp.status_code != 200:
+                return asset
+            ctype = (resp.headers.get("content-type") or "").lower()
+            if "image/" not in ctype and not _RAW_IMG_URL_RE.match(url):
+                return asset
+            raw_bytes = resp.content
+            if not raw_bytes or len(raw_bytes) > 5 * 1024 * 1024:
+                return asset
+            ext = "png"
+            if "jpeg" in ctype or "jpg" in ctype or url.lower().endswith((".jpg", ".jpeg")):
+                ext = "jpg"
+            elif "webp" in ctype or url.lower().endswith(".webp"):
+                ext = "webp"
+            elif "gif" in ctype or url.lower().endswith(".gif"):
+                ext = "gif"
+            digest = hashlib.sha256(raw_bytes).hexdigest()
+            out_path = assets_dir / f"{digest[:16]}.{ext}"
+            if not out_path.exists():
+                out_path.write_bytes(raw_bytes)
+            asset.sha256 = digest
+            asset.local_path = str(out_path.resolve())
+            logger.info("Localized public question image: %s -> %s", url[:80], out_path.name)
+    except Exception as exc:
+        logger.debug("Skipping remote image download (%s): %s", url[:80], exc)
+    return asset
+
+
+def extract_and_localize_inline_images(
+    text: str,
+    assets_dir: Path | None,
+    location: str = "stem",
+) -> tuple[str, list[ImageAsset]]:
+    """Extract <img src=...> or raw image URLs from MuJin query strings and localize them."""
+    if not text:
+        return "", []
+    found_urls: list[str] = []
+    for m in _IMG_TAG_SRC_RE.finditer(text):
+        u = m.group(1).strip()
+        if u and u not in found_urls:
+            found_urls.append(u)
+    cleaned = _IMG_TAG_SRC_RE.sub(" [图] ", text)
+    for m in _RAW_IMG_URL_RE.finditer(cleaned):
+        u = m.group(0).strip()
+        if u and u not in found_urls:
+            found_urls.append(u)
+
+    assets: list[ImageAsset] = []
+    for u in found_urls:
+        if _DATA_URI_RE.match(u):
+            assets.append(_save_image_asset(u, "", location, assets_dir, None))
+        elif u.lower().startswith(("http://", "https://")):
+            assets.append(download_public_image_asset(u, assets_dir, location=location))
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned, assets
 
 
 def infer_question_type(raw_type: str, stem: str, options: list[OptionItem]) -> QuestionType:
@@ -195,11 +295,13 @@ def _find_question_containers(soup: BeautifulSoup) -> list[Tag]:
     """Locate Chaoxing question blocks across classic & new practice templates."""
     selectors = [
         ".questionLi",
+        'div[id^="question"]',
         ".TiMu.newTiMu",
         ".TiMu",
         ".singleQuesId",
         ".mark_item",
         ".Py-mian1",
+        ".padBom50",
         "[data-question-id]",
     ]
     for sel in selectors:
@@ -257,6 +359,7 @@ def _extract_single_question(
     # Options
     option_nodes: Iterable[Tag] = (
         block.select(".mark_letter li")
+        or block.select(".stem_answer .answerBg")
         or block.select(".stem_answer .answer_p")
         or block.select(".Zy_ulTop li")
         or block.select(".options li")

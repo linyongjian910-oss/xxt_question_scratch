@@ -8,6 +8,7 @@
   "solver_backend": "agy",
   "agy_bin": "",
   "agy_model": "gemini-3.8-flash-low",
+  "agy_vision_model": "gemini-3.8-flash-medium",
   "agy_batch_size": 6,
   "agy_max_concurrency": 3,
   "agy_timeout_seconds": 120,

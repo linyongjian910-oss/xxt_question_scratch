@@ -130,3 +130,47 @@ def test_mujin_search_accepts_form_encoded_and_live_solves_on_miss(tmp_path: Pat
     assert resp2["code"] == 1
     assert resp2["cache_hit"] is True
 
+
+def test_ingest_auto_solve_and_inline_image_ssrf_guard(tmp_path: Path) -> None:
+    from mooc_agent.extractor import _is_safe_public_url, extract_and_localize_inline_images
+    from mooc_agent.solver import MockSolverBackend
+
+    # SSRF guard must reject localhost and private IPs
+    assert _is_safe_public_url("http://127.0.0.1:8765/secret.png") is False
+    assert _is_safe_public_url("http://localhost/test.png") is False
+    assert _is_safe_public_url("file:///etc/passwd") is False
+
+    # Base64 inline image in MuJin title is localized automatically
+    tiny_gif = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+    cleaned, assets = extract_and_localize_inline_images(
+        f'观察电路图 <img src="{tiny_gif}" /> 计算截止频率', tmp_path / "assets"
+    )
+    assert "[图]" in cleaned
+    assert len(assets) == 1
+    assert assets[0].local_path and Path(assets[0].local_path).is_file()
+
+    # auto_solve=True triggers background solving automatically on ingest
+    cfg = AppConfig(
+        db_path=tmp_path / "auto.db",
+        assets_dir=tmp_path / "assets",
+        kb_dir=tmp_path / "kb",
+        log_dir=tmp_path / "logs",
+        solver_backend="mock",
+    )
+    app = create_app(config=cfg, solver_backend=MockSolverBackend())
+    client = TestClient(app)
+    html = (
+        '<div id="question999"><div class="mark_name">1. 如图所示电路 <img src="'
+        + tiny_gif
+        + '" /> 截止频率为？</div><div class="stem_answer"><div class="answerBg">A. 1 kHz</div><div class="answerBg">B. 10 kHz</div></div></div>'
+    )
+    res = client.post("/api/ingest/html", json={"html": html, "auto_solve": True}).json()
+    assert res["inserted"] == 1
+    assert res["auto_solve_triggered"] is True
+    # TestClient runs FastAPI BackgroundTasks synchronously before returning
+    items = client.get("/api/questions").json()
+    assert len(items) == 1
+    assert items[0]["answer"] is not None
+    assert len(items[0]["question"]["images"]) == 1
+
+
