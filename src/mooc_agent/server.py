@@ -357,7 +357,7 @@ def create_app(
                     try:
                         live_backend = solver_backend or create_solver_backend(
                             cfg.model_copy(
-                                update={"agy_timeout_seconds": min(cfg.agy_timeout_seconds, 45)}
+                                update={"agy_timeout_seconds": min(cfg.agy_timeout_seconds, 90)}
                             )
                         )
                         live_service = BatchSolverService(
