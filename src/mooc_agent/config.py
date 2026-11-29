@@ -56,7 +56,7 @@ class AppConfig(BaseModel):
     agy_timeout_seconds: int = Field(default=120, ge=5, le=600)
     agy_max_retries: int = Field(default=2, ge=0, le=5)
     kb_top_k: int = Field(default=3, ge=0, le=10)
-    allow_live_solve_on_search: bool = Field(default=False)
+    allow_live_solve_on_search: bool = Field(default=True)
 
     @field_validator("host")
     @classmethod

@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
 from .config import AppConfig, load_config
@@ -24,10 +26,18 @@ from .models import (
     IngestQuestionsRequest,
     MuJinSearchRequest,
     MuJinSearchResponse,
+    Question,
     ReviewStatus,
     ReviewUpdateRequest,
+    SourceInfo,
 )
-from .normalize import normalize_loose, parse_options_input, populate_fingerprints
+from .normalize import (
+    compute_stem_fingerprint,
+    normalize_loose,
+    parse_options_input,
+    populate_fingerprints,
+    strip_question_prefix,
+)
 from .solver import BaseSolverBackend, BatchSolverService, SolverError, create_solver_backend
 from .storage import Storage
 
@@ -222,6 +232,16 @@ def create_app(
     app.state.config = cfg
     app.state.storage = storage
     app.state.kb = kb
+    live_solve_locks_guard = threading.Lock()
+    live_solve_locks: dict[str, threading.Lock] = {}
+
+    def _get_live_lock(key: str) -> threading.Lock:
+        with live_solve_locks_guard:
+            lock = live_solve_locks.get(key)
+            if lock is None:
+                lock = threading.Lock()
+                live_solve_locks[key] = lock
+            return lock
 
     @app.get("/", response_class=HTMLResponse)
     def dashboard() -> str:
@@ -235,6 +255,7 @@ def create_app(
             "port": cfg.port,
             "solver_backend": cfg.solver_backend,
             "agy_detected": bool(cfg.resolved_agy_bin()),
+            "allow_live_solve_on_search": cfg.allow_live_solve_on_search,
             "stats": storage.stats(),
         }
 
@@ -249,7 +270,16 @@ def create_app(
     def _run_mujin_search(req: MuJinSearchRequest) -> MuJinSearchResponse:
         title = req.effective_title()
         if not title:
+            logger.info("MuJin search received empty title")
             return MuJinSearchResponse(code=0, msg="empty question title")
+
+        if "${title}" in title or "${question}" in title:
+            logger.warning("MuJin search received unexpanded template placeholder: %s", title[:80])
+            return MuJinSearchResponse(
+                code=0,
+                msg="unexpanded template placeholder in title; check MuJin AnswererWrapper config",
+                question=title,
+            )
 
         opts_str = "\n".join(req.options) if isinstance(req.options, list) else str(req.options or "")
         parsed_opts = parse_options_input(req.options)
@@ -259,6 +289,13 @@ def create_app(
         cached = storage.get_cached_query(cache_key)
         if cached is not None:
             ans = storage.get_answer(cached["question_id"])
+            logger.info(
+                "MuJin search CACHE HIT: type=%s opts=%d title=%s -> ans=%s",
+                qtype.value,
+                len(parsed_opts),
+                title[:50],
+                cached["formatted_answer"][:60],
+            )
             return MuJinSearchResponse(
                 code=1,
                 msg="ok (cache hit)",
@@ -274,7 +311,46 @@ def create_app(
             )
 
         found = storage.find_best_match(title, parsed_opts, qtype=qtype)
+        if found is None and cfg.allow_live_solve_on_search:
+            stem_fp = compute_stem_fingerprint(title)
+            with _get_live_lock(stem_fp):
+                # Re-check in case another concurrent request just solved it
+                found = storage.find_best_match(title, parsed_opts, qtype=qtype)
+                if found is None:
+                    logger.info(
+                        "MuJin search MISS -> live AGY solve: type=%s opts=%d title=%s",
+                        qtype.value,
+                        len(parsed_opts),
+                        title[:60],
+                    )
+                    live_q = populate_fingerprints(
+                        Question(
+                            question_type=qtype,
+                            stem=strip_question_prefix(title) or title,
+                            options=parsed_opts,
+                            source=SourceInfo(
+                                platform="chaoxing",
+                                page_title="mujin_live_search",
+                            ),
+                        )
+                    )
+                    stored_q, _ = storage.upsert_question(live_q)
+                    try:
+                        service = get_solver_service()
+                        service.solve_questions([stored_q], batch_size=1)
+                        live_ans = storage.get_answer(stored_q.id)
+                        if live_ans and live_ans.answer_text:
+                            found = (stored_q, live_ans, 1.0)
+                    except SolverError as exc:
+                        logger.warning("Live solve failed for MuJin search: %s", redact_secrets(str(exc)))
+
         if found is None:
+            logger.info(
+                "MuJin search MISS: type=%s opts=%d title=%s",
+                qtype.value,
+                len(parsed_opts),
+                title[:60],
+            )
             return MuJinSearchResponse(code=0, msg="not found in local bank", question=title)
 
         matched_q, matched_a, stem_score = found
@@ -283,6 +359,14 @@ def create_app(
         )
         combined_score = round(min(stem_score, opt_score), 4)
         storage.put_cached_query(cache_key, matched_q.id, formatted_answer, combined_score)
+        logger.info(
+            "MuJin search HIT: id=%s type=%s score=%.2f title=%s -> ans=%s",
+            matched_q.id,
+            matched_q.question_type.value,
+            combined_score,
+            title[:50],
+            formatted_answer[:60],
+        )
 
         return MuJinSearchResponse(
             code=1,
@@ -303,7 +387,32 @@ def create_app(
         )
 
     @app.post("/api/mujin/search", response_model=MuJinSearchResponse)
-    def mujin_search_post(req: MuJinSearchRequest) -> MuJinSearchResponse:
+    async def mujin_search_post(request: Request) -> MuJinSearchResponse:
+        """Accept JSON, form-urlencoded, raw text JSON, or query params from any MuJin/OCS version."""
+        payload: dict[str, Any] = dict(request.query_params)
+        raw_body = await request.body()
+        if raw_body:
+            ctype = (request.headers.get("content-type") or "").lower()
+            text_body = raw_body.decode("utf-8", errors="ignore").strip()
+            parsed_body: dict[str, Any] = {}
+            if "application/json" in ctype or text_body.startswith("{"):
+                try:
+                    obj = json.loads(text_body)
+                    if isinstance(obj, dict):
+                        parsed_body = obj
+                except json.JSONDecodeError:
+                    pass
+            if not parsed_body and ("x-www-form-urlencoded" in ctype or "=" in text_body):
+                qs = parse_qs(text_body, keep_blank_values=True)
+                parsed_body = {k: (v[0] if len(v) == 1 else v) for k, v in qs.items()}
+            payload.update(parsed_body)
+
+        req = MuJinSearchRequest(
+            title=str(payload.get("title") or payload.get("q") or ""),
+            question=str(payload.get("question") or ""),
+            options=payload.get("options") if payload.get("options") is not None else "",
+            type=str(payload.get("type") or ""),
+        )
         return _run_mujin_search(req)
 
     @app.get("/api/mujin/search", response_model=MuJinSearchResponse)

@@ -17,8 +17,40 @@
   'use strict';
 
   const LOCAL_API = 'http://127.0.0.1:8765/api/ingest/html';
+  const QUESTION_SELECTOR = '.questionLi, .TiMu, .singleQuesId, [data-question-id]';
+
+  function collectQuestionNodes(rootDoc, out) {
+    try {
+      const nodes = rootDoc.querySelectorAll(QUESTION_SELECTOR);
+      const nodeSet = new Set(nodes);
+      nodes.forEach((node) => {
+        // Avoid duplicating nested wrappers
+        let p = node.parentElement;
+        while (p) {
+          if (nodeSet.has(p)) return;
+          p = p.parentElement;
+        }
+        out.push(node.cloneNode(true));
+      });
+      const frames = rootDoc.querySelectorAll('iframe');
+      frames.forEach((frame) => {
+        try {
+          if (frame.contentDocument) {
+            collectQuestionNodes(frame.contentDocument, out);
+          }
+        } catch (_crossOriginErr) {
+          // Ignore cross-origin iframes safely
+        }
+      });
+    } catch (_err) {
+      // Ignore inaccessible frames
+    }
+  }
 
   function createFloatingButton() {
+    // Only show one floating button in top frame (or inside an iframe that directly owns questions)
+    const isTop = window.top === window.self;
+    if (!isTop && !document.querySelector(QUESTION_SELECTOR)) return;
     if (document.getElementById('mooc-agent-collect-btn')) return;
     const btn = document.createElement('button');
     btn.id = 'mooc-agent-collect-btn';
@@ -41,14 +73,15 @@
 
     btn.addEventListener('click', () => {
       // Only send sanitized question container HTML — never cookies, tokens, or auth headers
-      const containers = document.querySelectorAll('.questionLi, .TiMu, .singleQuesId, [data-question-id]');
-      if (!containers.length) {
-        alert('未在当前页面检测到标准练习题容器（如 .questionLi / .TiMu）。若题目在 iframe 内，请在对应帧内使用或先另存网页。');
+      const collected = [];
+      collectQuestionNodes(document, collected);
+      if (!collected.length) {
+        alert('未在当前页面（及同源 iframe）检测到标准练习题容器（如 .questionLi / .TiMu）。你可以按 Cmd+S 保存网页后运行 mooc-agent ingest 导入，或直接用木金查题触发本地实时求解。');
         return;
       }
       const wrapper = document.createElement('div');
-      containers.forEach((node) => {
-        wrapper.appendChild(node.cloneNode(true));
+      collected.forEach((node) => {
+        wrapper.appendChild(node);
       });
       const payload = {
         html: `<html><head><title>${document.title}</title></head><body>${wrapper.innerHTML}</body></html>`,

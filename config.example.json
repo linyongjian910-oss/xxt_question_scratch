@@ -13,5 +13,5 @@
   "agy_timeout_seconds": 120,
   "agy_max_retries": 2,
   "kb_top_k": 3,
-  "allow_live_solve_on_search": false
+  "allow_live_solve_on_search": true
 }

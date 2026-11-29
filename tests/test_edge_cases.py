@@ -86,3 +86,47 @@ def test_identical_stem_disambiguated_by_options(tmp_path: Path) -> None:
     assert resp["code"] == 1
     assert resp["matched_question_id"] == q_b.id
     assert resp["answer"] == "匹配滤波器在抽样时刻使输出信噪比最大"
+
+
+def test_mujin_search_accepts_form_encoded_and_live_solves_on_miss(tmp_path: Path) -> None:
+    """Verify MuJin POST works with form-urlencoded payloads and live-solves when local DB is empty."""
+    from mooc_agent.solver import MockSolverBackend
+
+    cfg = AppConfig(
+        db_path=tmp_path / "live_search.db",
+        assets_dir=tmp_path / "assets",
+        kb_dir=tmp_path / "kb",
+        log_dir=tmp_path / "logs",
+        solver_backend="mock",
+        allow_live_solve_on_search=True,
+    )
+    app = create_app(config=cfg, solver_backend=MockSolverBackend())
+    client = TestClient(app)
+
+    # Local DB starts completely empty; send form-urlencoded POST just like some OCS/MuJin versions!
+    resp = client.post(
+        "/api/mujin/search",
+        data={
+            "title": "在AWGN信道中，信道容量公式是？",
+            "options": "A. C = B log2(1 + S/N)\nB. C = 2B",
+            "type": "single",
+        },
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["code"] == 1
+    assert body["answer"] == "C = B log2(1 + S/N)"
+
+    # Question must now be persisted in DB and cached on second call
+    resp2 = client.post(
+        "/api/mujin/search",
+        json={
+            "title": "在AWGN信道中，信道容量公式是？",
+            "options": "A. C = B log2(1 + S/N)\nB. C = 2B",
+            "type": "single",
+        },
+    ).json()
+    assert resp2["code"] == 1
+    assert resp2["cache_hit"] is True
+

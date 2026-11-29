@@ -25,6 +25,7 @@ def test_mujin_js_handler_executes_cleanly_in_node(tmp_path: Path) -> None:
         kb_dir=FIXTURES / "kb_docs",
         log_dir=tmp_path / "logs",
         solver_backend="mock",
+        allow_live_solve_on_search=False,
     )
     html = (FIXTURES / "mock_chaoxing_practice.html").read_text(encoding="utf-8")
     backend = MockSolverBackend(
