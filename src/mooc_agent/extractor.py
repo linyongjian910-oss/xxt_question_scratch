@@ -198,6 +198,8 @@ def _find_question_containers(soup: BeautifulSoup) -> list[Tag]:
         ".TiMu.newTiMu",
         ".TiMu",
         ".singleQuesId",
+        ".mark_item",
+        ".Py-mian1",
         "[data-question-id]",
     ]
     for sel in selectors:
