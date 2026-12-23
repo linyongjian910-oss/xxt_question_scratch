@@ -194,8 +194,8 @@ class AgyCLIBackend(BaseSolverBackend):
     def __init__(
         self,
         agy_bin: str,
-        model: str = "gemini-3.8-flash-low",
-        vision_model: str = "gemini-3.8-flash-medium",
+        model: str = "gemini-4-neon-medium",
+        vision_model: str = "gemini-4-neon-high",
         timeout_seconds: int = 120,
     ) -> None:
         self.agy_bin = agy_bin

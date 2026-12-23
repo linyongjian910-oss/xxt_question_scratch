@@ -48,7 +48,8 @@ _CHAOXING_ANSWERTYPE_MAP = {
 _DATA_URI_RE = re.compile(r"^data:image/(png|jpeg|jpg|gif|webp|svg\+xml);base64,(.+)$", re.I | re.S)
 _IMG_TAG_SRC_RE = re.compile(r"""<img[^>]+src=['"]([^'"]+)['"][^>]*>""", re.I)
 _RAW_IMG_URL_RE = re.compile(
-    r"""https?://[^\s"'<>]+?\.(?:png|jpe?g|gif|webp|bmp)(?:\?[^\s"'<>]*)?""", re.I
+    r"""https?://[^\s"'<>]+?(?:\.(?:png|jpe?g|gif|webp|bmp)(?:\?[^\s"'<>]*)?|/ananas/latex/p/\d+(?:\?[^\s"'<>]*)?)""",
+    re.I,
 )
 
 
